@@ -29,10 +29,3 @@ Dashboard web interaktif untuk proyek **Aspect-Based Sentiment Analysis (ABSA)**
 pip install -r requirements.txt
 streamlit run app.py
 ```
-
----
-
-## Anggota Kelompok
-* **Andini Wardaningrum** — 202310370311453
-* **Tia Dwi Febrianti** — 202310370311460
-* **Jelita Aufashshifaari Zahda Putri Prayitno** — 202310370311464
