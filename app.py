@@ -536,13 +536,16 @@ elif halaman == "Rekomendasi Kafe":
                 **skor_aspek,
             })
 
-    df_rank = (
-        pd.DataFrame(rows_rank)
-        .sort_values(["Skor Prioritas (%)", "Opini Prioritas"], ascending=[False, False])
-        .head(10)
-        .reset_index(drop=True)
-    )
-    df_rank.index = df_rank.index + 1
+    if not rows_rank:
+        df_rank = pd.DataFrame()
+    else:
+        df_rank = (
+            pd.DataFrame(rows_rank)
+            .sort_values(["Skor Prioritas (%)", "Opini Prioritas"], ascending=[False, False])
+            .head(10)
+            .reset_index(drop=True)
+        )
+        df_rank.index = df_rank.index + 1
 
     if df_rank.empty:
         st.info("Belum cukup opini eksplisit pada aspek pilihan untuk menyusun peringkat.")
