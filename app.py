@@ -494,7 +494,7 @@ elif halaman == "Rekomendasi Kafe":
     sel_wil_r = r1.selectbox("Wilayah", ["Semua Wilayah"] + sorted(df_all["wilayah"].dropna().unique().tolist()))
     asp_nama_list = [nama for _, nama, _ in ASPEK_LIST]
     sel_prioritas = r2.multiselect("Aspek Prioritas", asp_nama_list, default=["Suasana", "Makanan & Minuman", "Pelayanan"])
-    min_reviews = r3.slider("Min. Ulasan", 5, 100, 20, step=5)
+    min_reviews = r3.slider("Min. Ulasan", 3, 100, 10, step=1)
 
     if not sel_prioritas:
         st.warning("Pilih minimal 1 aspek prioritas.")
@@ -526,7 +526,7 @@ elif halaman == "Rekomendasi Kafe":
             skor_aspek[f"% Pos {asp_n}"] = round(pct, 1) if pd.notna(pct) else 0.0
             if pd.notna(pct):
                 valid_scores.append(pct)
-        if valid_scores and tot_eksp_prio >= 3:
+        if valid_scores and tot_eksp_prio >= 1:
             rows_rank.append({
                 "Nama Kafe": cafe,
                 "Wilayah": grp["wilayah"].mode().iloc[0],
