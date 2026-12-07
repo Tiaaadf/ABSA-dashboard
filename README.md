@@ -30,15 +30,18 @@ Pertumbuhan industri kafe menghasilkan puluhan ribu ulasan pelanggan yang tidak 
 
 ## 3. Ringkasan Hasil Evaluasi Model (Test Set)
 
-### Perbandingan Macro-F1 Lintas Pendekatan
+### Perbandingan Macro-F1 Lintas 5 Pendekatan
 
-| Kondisi Dataset | Decision Tree Terbaik | RNN | LSTM | **IndoBERT** | Selisih IndoBERT − LSTM |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| A. Original | 0.6728 *(TF-IDF)* | 0.4886 | 0.7317 | **0.8134** | +0.0817 |
-| B. Back Translation | 0.6667 *(BoW)* | 0.4901 | 0.6912 | **0.7898** | +0.0986 |
-| C. Semantic Insertion | 0.6685 *(BoW)* | 0.5044 | 0.7223 | **0.8320** | +0.1097 |
-| D. Random Deletion | 0.6665 *(BoW)* | 0.5086 | 0.7232 | **0.8172** | +0.0940 |
-| **Rata-rata Lintas Kondisi** | **0.6686** | **0.4979** | **0.7171** | **0.8131** | **+0.0960** |
+| Kondisi Dataset | Decision Tree Terbaik | RNN | LSTM | IndoBERT + LoRA | **IndoBERT Full** | Selisih Full − LoRA |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| A. Original | 0.6728 *(TF-IDF)* | 0.4886 | 0.7317 | 0.7487 | **0.8134** | +0.0647 |
+| B. Back Translation | 0.6667 *(BoW)* | 0.4901 | 0.6912 | 0.7221 | **0.7898** | +0.0677 |
+| C. Semantic Insertion | 0.6685 *(BoW)* | 0.5044 | 0.7223 | 0.7808 | **0.8320** | +0.0512 |
+| D. Random Deletion | 0.6665 *(BoW)* | 0.5086 | 0.7232 | 0.7568 | **0.8172** | +0.0604 |
+| **Rata-rata Lintas Kondisi** | **0.6686** | **0.4979** | **0.7171** | **0.7521** | **0.8131** | **+0.0610** |
+
+* **Model Terbaik Keseluruhan:** `C_IndoBERT` (Full Fine-Tuning + Semantic Insertion) — **Test Macro-F1 `0.8320`**, **Test Accuracy `92,78%`**, **Weighted-F1 `0.9282`**.
+* **Model Terbaik Efisien (PEFT):** `C_IndoBERT_LoRA` (`r=16`, `lora_alpha=32`, hanya **0,71% parameter** / 887.812 parameter dilatih, ukuran adaptor **3,56 MB**, GPU peak ~1,6 GB) — **Test Macro-F1 `0.7808`**, **Test Accuracy `89,84%`**.
 
 ### Performa Model Terbaik Keseluruhan (`C_IndoBERT`)
 
