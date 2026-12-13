@@ -963,19 +963,6 @@ elif halaman == "Pipeline Data & Anotasi":
             fig_gd.update_layout(margin=dict(l=10, r=10, t=16, b=10), showlegend=False)
             st.plotly_chart(style_fig(fig_gd), width="stretch")
 
-        st.markdown(
-            """
-            <div class="info-panel">
-                <h4>Konsolidasi Majority Vote &amp; Penanganan Konflik Tiga Arah</h4>
-                Ketiga berkas anotator (<code>jel</code>, <code>tia</code>, <code>arda</code>; masing-masing 300 baris identik)
-                menghasilkan <strong>6.300 suara</strong> yang dikonsolidasikan menjadi <strong>2.100 label final</strong>.
-                Terdapat <strong>50 kasus konflik 3 arah</strong> pada <strong>48 ulasan unik</strong> (terbanyak pada
-                <code>makanan_minuman</code>: 10, <code>suasana</code>: 9, <code>jam_operasional</code>: 9) yang menggunakan
-                fallback <code>jel</code> dan dicatat pada <code>konflik_perlu_diskusi.csv</code>.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
         st.subheader("Cuplikan Kasus Konflik Tiga Arah")
         st.dataframe(KONFLIK_SAMPLE, width="stretch", hide_index=True)
 
