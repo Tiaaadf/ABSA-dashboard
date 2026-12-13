@@ -1,3 +1,5 @@
+import html
+import math
 import re
 import warnings
 from pathlib import Path
@@ -171,6 +173,79 @@ st.markdown(
         }
         .review-pos { border-left: 3px solid #34D399; }
         .review-neg { border-left: 3px solid #F87171; }
+        .review-net { border-left: 3px solid #FBBF24; }
+        .review-nc  { border-left: 3px solid #94A3B8; }
+        .review-card {
+            background: rgba(25, 19, 43, 0.72);
+            border: 1px solid rgba(167, 139, 250, 0.22);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            margin-bottom: 0.65rem;
+            box-shadow: 0 2px 14px rgba(139, 92, 246, 0.08);
+        }
+        .review-card-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.45rem;
+        }
+        .review-meta {
+            font-size: 0.84rem;
+            color: #C4B5FD;
+            font-weight: 600;
+        }
+        .review-meta span {
+            color: #94A3B8;
+            font-weight: 400;
+        }
+        .review-body {
+            font-size: 0.9rem;
+            color: #EDE9FE;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            align-items: center;
+        }
+        .sent-pill {
+            display: inline-block;
+            padding: 0.14rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+        .pill-pos { background: rgba(52, 211, 153, 0.16); color: #34D399; border: 1px solid rgba(52, 211, 153, 0.35); }
+        .pill-neg { background: rgba(248, 113, 113, 0.16); color: #F87171; border: 1px solid rgba(248, 113, 113, 0.35); }
+        .pill-net { background: rgba(251, 191, 36, 0.16); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.35); }
+        .pill-nc  { background: rgba(148, 163, 184, 0.16); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.35); }
+        .pill-conf { background: rgba(139, 92, 246, 0.16); color: #C4B5FD; border: 1px solid rgba(167, 139, 250, 0.35); }
+        .diff-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 0.75rem;
+            margin-top: 0.35rem;
+        }
+        .diff-col {
+            background: rgba(15, 11, 26, 0.45);
+            border: 1px solid rgba(167, 139, 250, 0.16);
+            border-radius: 8px;
+            padding: 0.65rem 0.8rem;
+        }
+        .diff-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #A59AC4;
+            margin-bottom: 0.25rem;
+        }
         h2, h3, h4, h5 {
             color: #F5F3FF !important;
             font-weight: 600 !important;
@@ -276,6 +351,89 @@ def render_kpi(label: str, value: str, sub: str = ""):
     )
 
 
+def sentiment_pill_html(label: str, prefix: str = "") -> str:
+    cls_map = {
+        "positif": "pill-pos",
+        "negatif": "pill-neg",
+        "netral": "pill-net",
+        "tidak terkategori": "pill-nc",
+    }
+    cls = cls_map.get(str(label).strip().lower(), "pill-nc")
+    text = f"{prefix}{label}" if prefix else str(label)
+    return f'<span class="sent-pill {cls}">{html.escape(text)}</span>'
+
+
+def render_review_card(cafe: str, wilayah: str, ulasan: str, sentimen: str, conf):
+    border_map = {
+        "positif": "review-pos",
+        "negatif": "review-neg",
+        "netral": "review-net",
+        "tidak terkategori": "review-nc",
+    }
+    border_cls = border_map.get(str(sentimen).strip().lower(), "review-nc")
+    conf_pill = (
+        f'<span class="sent-pill pill-conf">Conf: {float(conf):.2f}</span>'
+        if pd.notna(conf)
+        else ""
+    )
+    st.markdown(
+        f"""
+        <div class="review-card {border_cls}">
+            <div class="review-card-head">
+                <div class="review-meta">{html.escape(str(cafe))} <span>· {html.escape(str(wilayah))}</span></div>
+                <div class="pill-group">{sentiment_pill_html(sentimen)}{conf_pill}</div>
+            </div>
+            <div class="review-body">{html.escape(str(ulasan))}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_conflict_card(row):
+    st.markdown(
+        f"""
+        <div class="review-card review-nc">
+            <div class="review-card-head">
+                <div class="review-meta">ID #{int(row["id_review"])} <span>· Aspek: {html.escape(str(row["Aspek"]))}</span></div>
+                <div class="pill-group">
+                    {sentiment_pill_html(row["jel (fallback)"], "jel: ")}
+                    {sentiment_pill_html(row["tia"], "tia: ")}
+                    {sentiment_pill_html(row["arda"], "arda: ")}
+                </div>
+            </div>
+            <div class="review-body">{html.escape(str(row["Teks Ulasan"]))}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_before_after_card(title: str, before_txt: str, after_txt: str, badge_txt: str = "", before_lbl: str = "Before", after_lbl: str = "After"):
+    badge_html = f'<span class="sent-pill pill-conf">{html.escape(badge_txt)}</span>' if badge_txt else ""
+    st.markdown(
+        f"""
+        <div class="review-card">
+            <div class="review-card-head">
+                <div class="review-meta">{html.escape(str(title))}</div>
+                <div class="pill-group">{badge_html}</div>
+            </div>
+            <div class="diff-grid">
+                <div class="diff-col">
+                    <div class="diff-label">{html.escape(before_lbl)}</div>
+                    <div class="review-body">{html.escape(str(before_txt))}</div>
+                </div>
+                <div class="diff-col">
+                    <div class="diff-label">{html.escape(after_lbl)}</div>
+                    <div class="review-body">{html.escape(str(after_txt))}</div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def build_confusion_matrix_fig(matrix: np.ndarray, title: str, normalized: bool = False):
     """Membangun heatmap Confusion Matrix interaktif untuk model IndoBERT / LoRA."""
     cm_labels = ["positif", "negatif", "netral", "tidak terkategori"]
@@ -336,11 +494,11 @@ GOLD_LABEL_DIST = pd.DataFrame([
 ])
 
 KONFLIK_SAMPLE = pd.DataFrame([
-    {"id_review": 40, "Aspek": "makanan_minuman", "jel (fallback)": "tidak terkategori", "tia": "negatif", "arda": "netral", "Cuplikan review_text": "Pelayanannya oke, tapi ternyata kalau mau duduk di l..."},
-    {"id_review": 58, "Aspek": "makanan_minuman", "jel (fallback)": "positif", "tia": "negatif", "arda": "tidak terkategori", "Cuplikan review_text": "Selalu untuk rasa taste no 1 di kelasnya. Suasana en..."},
-    {"id_review": 68, "Aspek": "makanan_minuman", "jel (fallback)": "tidak terkategori", "tia": "netral", "arda": "negatif", "Cuplikan review_text": "Tempat favoritku ngopi sejak shelter pertama kali bu..."},
-    {"id_review": 72, "Aspek": "makanan_minuman", "jel (fallback)": "positif", "tia": "tidak terkategori", "arda": "netral", "Cuplikan review_text": "Murah banget makanan dan minumannya, apalagi Mie Nye..."},
-    {"id_review": 79, "Aspek": "makanan_minuman", "jel (fallback)": "positif", "tia": "netral", "arda": "negatif", "Cuplikan review_text": "Best banget gapernah nyesel ke nara makanan sm coffe..."},
+    {"id_review": 40, "Aspek": "makanan_minuman", "jel (fallback)": "tidak terkategori", "tia": "negatif", "arda": "netral", "Teks Ulasan": "Pelayanannya oke, tapi ternyata kalau mau duduk di lantai atas ada minimal order per orang harus order makan dan minum, jadi kalo cuman untuk ngopi aja tidak di rekomendasikan. Toilet nya kotor tidak terawat"},
+    {"id_review": 58, "Aspek": "makanan_minuman", "jel (fallback)": "positif", "tia": "negatif", "arda": "tidak terkategori", "Teks Ulasan": "Selalu untuk rasa taste no 1 di kelasnya. Suasana enak. Orangnya ramah sopan mau lama nongkrong pun gak di usir Dan pelayanan extra cepat"},
+    {"id_review": 68, "Aspek": "makanan_minuman", "jel (fallback)": "tidak terkategori", "tia": "netral", "arda": "negatif", "Teks Ulasan": "Tempat favoritku ngopi sejak shelter pertama kali buka sampai sekaranggg. Sayang mas Abon. Semoga selalu diberikan kesehatan dan kelancaran rezeki. Amien YRA"},
+    {"id_review": 72, "Aspek": "makanan_minuman", "jel (fallback)": "positif", "tia": "tidak terkategori", "arda": "netral", "Teks Ulasan": "Murah banget makanan dan minumannya, apalagi Mie Nyemeknya 😍🔥. Include Wifi juga, warkopnya cocok banget buat WFC rame-rame bareng temen ✨"},
+    {"id_review": 79, "Aspek": "makanan_minuman", "jel (fallback)": "positif", "tia": "netral", "arda": "negatif", "Teks Ulasan": "Best banget gapernah nyesel ke nara makanan sm coffe nya enak pwoll , tempat luas , dan pelayanan sangat ramah💗💗"},
 ])
 
 PIPELINE_STAGES_SUMMARY = pd.DataFrame([
@@ -762,7 +920,18 @@ if halaman == "Overview & Analitik Kafe":
         st.plotly_chart(style_fig(fig_radar), width="stretch")
 
     st.divider()
-    st.subheader("Daftar Ulasan Pelanggan")
+    hdr_l, hdr_r = st.columns([3, 1.1])
+    with hdr_l:
+        st.subheader("Daftar Ulasan Pelanggan")
+    with hdr_r:
+        mode_ulasan = st.radio(
+            "Mode Tampilan Ulasan",
+            ["Kartu", "Tabel"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="mode_ulasan_overview",
+        )
+
     e1, e2, e3 = st.columns([1.2, 1.2, 2])
     asp_map = {nama: kode for kode, nama, _ in ASPEK_LIST}
     sel_asp_nama = e1.selectbox("Aspek", list(asp_map.keys()))
@@ -774,7 +943,6 @@ if halaman == "Overview & Analitik Kafe":
     if keyword.strip():
         df_exp = df_exp[df_exp["ulasan"].str.contains(keyword.strip(), case=False, na=False)]
 
-    st.caption(f"Menampilkan {min(len(df_exp), 100):,} dari {len(df_exp):,} ulasan.")
     tampil = df_exp[["nama_cafe", "wilayah", "ulasan", f"s_{kode_f}", f"c_{kode_f}"]].head(100).rename(
         columns={
             "nama_cafe": "Nama Kafe",
@@ -783,8 +951,65 @@ if halaman == "Overview & Analitik Kafe":
             f"s_{kode_f}": "Sentimen",
             f"c_{kode_f}": "Confidence",
         }
-    )
-    st.dataframe(tampil, width="stretch", hide_index=True)
+    ).reset_index(drop=True)
+
+    if tampil.empty:
+        st.info("Tidak ada ulasan yang cocok dengan filter ini.")
+    elif mode_ulasan == "Kartu":
+        per_hal = 10
+        tot_hal = max(1, math.ceil(len(tampil) / per_hal))
+        c_cap, c_pag = st.columns([3, 1])
+        hal_aktif = (
+            c_pag.number_input("Halaman", min_value=1, max_value=tot_hal, value=1, step=1, key="pag_ulasan")
+            if tot_hal > 1
+            else 1
+        )
+        start_i = (int(hal_aktif) - 1) * per_hal
+        end_i = min(start_i + per_hal, len(tampil))
+        c_cap.caption(
+            f"Menampilkan ulasan **{start_i + 1}–{end_i}** dari **{len(tampil):,}** teratas "
+            f"(total **{len(df_exp):,}** ulasan cocok)."
+        )
+        for _, row in tampil.iloc[start_i:end_i].iterrows():
+            render_review_card(
+                row["Nama Kafe"],
+                row["Wilayah"],
+                row["Teks Ulasan"],
+                row["Sentimen"],
+                row["Confidence"],
+            )
+    else:
+        st.caption(
+            f"Menampilkan {len(tampil):,} dari {len(df_exp):,} ulasan. "
+            "Klik salah satu baris untuk membaca teks ulasan penuh di bawah tabel."
+        )
+        ev_ulasan = st.dataframe(
+            tampil,
+            width="stretch",
+            hide_index=True,
+            row_height=68,
+            on_select="rerun",
+            selection_mode="single-row",
+            key="tbl_ulasan_overview",
+            column_config={
+                "Nama Kafe": st.column_config.TextColumn("Nama Kafe", width="medium"),
+                "Wilayah": st.column_config.TextColumn("Wilayah", width="small"),
+                "Teks Ulasan": st.column_config.TextColumn("Teks Ulasan", width="large"),
+                "Sentimen": st.column_config.TextColumn("Sentimen", width="small"),
+                "Confidence": st.column_config.NumberColumn("Confidence", format="%.2f", width="small"),
+            },
+        )
+        sel_rows = ev_ulasan.selection.rows if ev_ulasan and ev_ulasan.selection else []
+        if sel_rows:
+            r_sel = tampil.iloc[sel_rows[0]]
+            st.markdown("##### Detail Ulasan Terpilih")
+            render_review_card(
+                r_sel["Nama Kafe"],
+                r_sel["Wilayah"],
+                r_sel["Teks Ulasan"],
+                r_sel["Sentimen"],
+                r_sel["Confidence"],
+            )
 
 
 # =============================================================================
@@ -963,8 +1188,43 @@ elif halaman == "Pipeline Data & Anotasi":
             fig_gd.update_layout(margin=dict(l=10, r=10, t=16, b=10), showlegend=False)
             st.plotly_chart(style_fig(fig_gd), width="stretch")
 
-        st.subheader("Cuplikan Kasus Konflik Tiga Arah")
-        st.dataframe(KONFLIK_SAMPLE, width="stretch", hide_index=True)
+        kh_l, kh_r = st.columns([3, 1.1])
+        with kh_l:
+            st.subheader("Cuplikan Kasus Konflik Tiga Arah")
+        with kh_r:
+            mode_konflik = st.radio(
+                "Mode Tampilan Konflik",
+                ["Kartu", "Tabel"],
+                horizontal=True,
+                label_visibility="collapsed",
+                key="mode_konflik_view",
+            )
+        if mode_konflik == "Kartu":
+            for _, row in KONFLIK_SAMPLE.iterrows():
+                render_conflict_card(row)
+        else:
+            st.caption("Klik salah satu baris untuk membaca teks ulasan lengkap di bawah tabel.")
+            ev_konflik = st.dataframe(
+                KONFLIK_SAMPLE,
+                width="stretch",
+                hide_index=True,
+                row_height=76,
+                on_select="rerun",
+                selection_mode="single-row",
+                key="tbl_konflik",
+                column_config={
+                    "id_review": st.column_config.NumberColumn("ID", width="small"),
+                    "Aspek": st.column_config.TextColumn("Aspek", width="small"),
+                    "jel (fallback)": st.column_config.TextColumn("jel (fallback)", width="small"),
+                    "tia": st.column_config.TextColumn("tia", width="small"),
+                    "arda": st.column_config.TextColumn("arda", width="small"),
+                    "Teks Ulasan": st.column_config.TextColumn("Teks Ulasan", width="large"),
+                },
+            )
+            sel_k = ev_konflik.selection.rows if ev_konflik and ev_konflik.selection else []
+            if sel_k:
+                st.markdown("##### Detail Kasus Konflik Terpilih")
+                render_conflict_card(KONFLIK_SAMPLE.iloc[sel_k[0]])
 
     # ---- TAB 2: PEMBERSIHAN & PELABELAN ----
     with p_silver:
@@ -1019,7 +1279,25 @@ elif halaman == "Pipeline Data & Anotasi":
             )
 
         st.subheader("Ringkasan Perubahan Pipeline Data (Before vs. After)")
-        st.dataframe(PIPELINE_STAGES_SUMMARY, width="stretch", hide_index=True)
+        st.caption("Klik salah satu baris untuk membaca perbandingan lengkap di bawah tabel.")
+        ev_pipe = st.dataframe(
+            PIPELINE_STAGES_SUMMARY,
+            width="stretch",
+            hide_index=True,
+            row_height=68,
+            on_select="rerun",
+            selection_mode="single-row",
+            key="tbl_pipeline_summary",
+            column_config={
+                "Proses": st.column_config.TextColumn("Proses", width="medium"),
+                "Before": st.column_config.TextColumn("Before", width="large"),
+                "After": st.column_config.TextColumn("After", width="large"),
+            },
+        )
+        sel_p = ev_pipe.selection.rows if ev_pipe and ev_pipe.selection else []
+        if sel_p:
+            rp = PIPELINE_STAGES_SUMMARY.iloc[sel_p[0]]
+            render_before_after_card(rp["Proses"], rp["Before"], rp["After"])
 
     # ---- TAB 3: SPLIT & AUGMENTASI ----
     with p_split:
@@ -1061,8 +1339,55 @@ elif halaman == "Pipeline Data & Anotasi":
             )
 
         st.divider()
-        st.subheader("Perbandingan Contoh Teks Sebelum & Sesudah Augmentasi")
-        st.dataframe(AUGMENTASI_EXAMPLES, width="stretch", hide_index=True)
+        ah_l, ah_r = st.columns([3, 1.1])
+        with ah_l:
+            st.subheader("Perbandingan Contoh Teks Sebelum & Sesudah Augmentasi")
+        with ah_r:
+            mode_aug_ex = st.radio(
+                "Mode Tampilan Contoh Augmentasi",
+                ["Kartu", "Tabel"],
+                horizontal=True,
+                label_visibility="collapsed",
+                key="mode_aug_ex_view",
+            )
+        if mode_aug_ex == "Kartu":
+            for _, row in AUGMENTASI_EXAMPLES.iterrows():
+                render_before_after_card(
+                    f"Ulasan ID #{int(row['id'])}",
+                    row["Before (review_text ori)"],
+                    row["After (review_text augmentasi)"],
+                    badge_txt=row["Teknik / Label"],
+                    before_lbl="Before (Original)",
+                    after_lbl="After (Augmentasi)",
+                )
+        else:
+            st.caption("Klik salah satu baris untuk membaca teks Before & After lengkap di bawah tabel.")
+            ev_aug = st.dataframe(
+                AUGMENTASI_EXAMPLES,
+                width="stretch",
+                hide_index=True,
+                row_height=72,
+                on_select="rerun",
+                selection_mode="single-row",
+                key="tbl_aug_ex",
+                column_config={
+                    "id": st.column_config.NumberColumn("ID", width="small"),
+                    "Before (review_text ori)": st.column_config.TextColumn("Before (Original)", width="large"),
+                    "After (review_text augmentasi)": st.column_config.TextColumn("After (Augmentasi)", width="large"),
+                    "Teknik / Label": st.column_config.TextColumn("Teknik / Label", width="medium"),
+                },
+            )
+            sel_a = ev_aug.selection.rows if ev_aug and ev_aug.selection else []
+            if sel_a:
+                ra = AUGMENTASI_EXAMPLES.iloc[sel_a[0]]
+                render_before_after_card(
+                    f"Ulasan ID #{int(ra['id'])}",
+                    ra["Before (review_text ori)"],
+                    ra["After (review_text augmentasi)"],
+                    badge_txt=ra["Teknik / Label"],
+                    before_lbl="Before (Original)",
+                    after_lbl="After (Augmentasi)",
+                )
 
 
 # =============================================================================
