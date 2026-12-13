@@ -1188,43 +1188,28 @@ elif halaman == "Pipeline Data & Anotasi":
             fig_gd.update_layout(margin=dict(l=10, r=10, t=16, b=10), showlegend=False)
             st.plotly_chart(style_fig(fig_gd), width="stretch")
 
-        kh_l, kh_r = st.columns([3, 1.1])
-        with kh_l:
-            st.subheader("Cuplikan Kasus Konflik Tiga Arah")
-        with kh_r:
-            mode_konflik = st.radio(
-                "Mode Tampilan Konflik",
-                ["Kartu", "Tabel"],
-                horizontal=True,
-                label_visibility="collapsed",
-                key="mode_konflik_view",
-            )
-        if mode_konflik == "Kartu":
-            for _, row in KONFLIK_SAMPLE.iterrows():
-                render_conflict_card(row)
-        else:
-            st.caption("Klik salah satu baris untuk membaca teks ulasan lengkap di bawah tabel.")
-            ev_konflik = st.dataframe(
-                KONFLIK_SAMPLE,
-                width="stretch",
-                hide_index=True,
-                row_height=76,
-                on_select="rerun",
-                selection_mode="single-row",
-                key="tbl_konflik",
-                column_config={
-                    "id_review": st.column_config.NumberColumn("ID", width="small"),
-                    "Aspek": st.column_config.TextColumn("Aspek", width="small"),
-                    "jel (fallback)": st.column_config.TextColumn("jel (fallback)", width="small"),
-                    "tia": st.column_config.TextColumn("tia", width="small"),
-                    "arda": st.column_config.TextColumn("arda", width="small"),
-                    "Teks Ulasan": st.column_config.TextColumn("Teks Ulasan", width="large"),
-                },
-            )
-            sel_k = ev_konflik.selection.rows if ev_konflik and ev_konflik.selection else []
-            if sel_k:
-                st.markdown("##### Detail Kasus Konflik Terpilih")
-                render_conflict_card(KONFLIK_SAMPLE.iloc[sel_k[0]])
+        st.subheader("Cuplikan Kasus Konflik Tiga Arah")
+        st.caption("Klik salah satu baris untuk membaca teks ulasan lengkap di bawah tabel.")
+        ev_konflik = st.dataframe(
+            KONFLIK_SAMPLE,
+            width="stretch",
+            hide_index=True,
+            on_select="rerun",
+            selection_mode="single-row",
+            key="tbl_konflik",
+            column_config={
+                "id_review": st.column_config.NumberColumn("ID", width="small"),
+                "Aspek": st.column_config.TextColumn("Aspek", width="small"),
+                "jel (fallback)": st.column_config.TextColumn("jel (fallback)", width="small"),
+                "tia": st.column_config.TextColumn("tia", width="small"),
+                "arda": st.column_config.TextColumn("arda", width="small"),
+                "Teks Ulasan": st.column_config.TextColumn("Teks Ulasan", width="large"),
+            },
+        )
+        sel_k = ev_konflik.selection.rows if ev_konflik and ev_konflik.selection else []
+        if sel_k:
+            st.markdown("##### Detail Kasus Konflik Terpilih")
+            render_conflict_card(KONFLIK_SAMPLE.iloc[sel_k[0]])
 
     # ---- TAB 2: PEMBERSIHAN & PELABELAN ----
     with p_silver:
@@ -1345,7 +1330,7 @@ elif halaman == "Pipeline Data & Anotasi":
         with ah_r:
             mode_aug_ex = st.radio(
                 "Mode Tampilan Contoh Augmentasi",
-                ["Kartu", "Tabel"],
+                ["Tabel", "Kartu"],
                 horizontal=True,
                 label_visibility="collapsed",
                 key="mode_aug_ex_view",
